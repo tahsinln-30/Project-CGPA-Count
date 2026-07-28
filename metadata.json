@@ -1,0 +1,6 @@
+{
+  "name": "CGPA Count",
+  "description": "Professional University CGPA and SGPA Calculator with semester breakdown, target predictor, and grading scale reference.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
