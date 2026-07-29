@@ -105,7 +105,7 @@ fun SemesterCard(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "SGPA",
+                            text = "CGPA",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = sgpaColor

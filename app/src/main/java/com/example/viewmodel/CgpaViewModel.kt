@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,11 +46,10 @@ class CgpaViewModel(application: Application) : AndroidViewModel(application) {
         val db = AppDatabase.getDatabase(application)
         repository = CgpaRepository(db.semesterDao(), db.courseDao())
         
-        // Seed default sample semester if database is brand new so user gets instant interactive preview
         viewModelScope.launch {
-            if (prefs.getBoolean("is_first_launch", true)) {
-                seedInitialData()
-                prefs.edit().putBoolean("is_first_launch", false).apply()
+            if (!prefs.getBoolean("is_data_cleared_for_empty_start", false)) {
+                repository.clearAllData()
+                prefs.edit().putBoolean("is_data_cleared_for_empty_start", true).apply()
             }
         }
     }
@@ -137,23 +137,21 @@ class CgpaViewModel(application: Application) : AndroidViewModel(application) {
 
         // Sync stored courses with the new scale
         viewModelScope.launch {
-            val currentSemesters = repository.semestersWithCourses
-            currentSemesters.collect { semesters ->
-                semesters.forEach { sem ->
-                    sem.courses.forEach { course ->
-                        val point = if (course.marksObtained != null) {
-                            GradeSystem.getGradeForMarks(course.marksObtained, newScale).gradePoint
-                        } else {
-                            GradeSystem.getGradePointForLetter(course.gradeLetter, newScale)
-                        }
-                        val letter = if (course.marksObtained != null) {
-                            GradeSystem.getGradeForMarks(course.marksObtained, newScale).letter
-                        } else {
-                            course.gradeLetter
-                        }
-                        if (course.gradePoint != point || course.gradeLetter != letter) {
-                            repository.updateCourse(course.copy(gradePoint = point, gradeLetter = letter))
-                        }
+            val semesters = repository.semestersWithCourses.firstOrNull() ?: emptyList()
+            semesters.forEach { sem ->
+                sem.courses.forEach { course ->
+                    val point = if (course.marksObtained != null) {
+                        GradeSystem.getGradeForMarks(course.marksObtained, newScale).gradePoint
+                    } else {
+                        GradeSystem.getGradePointForLetter(course.gradeLetter, newScale)
+                    }
+                    val letter = if (course.marksObtained != null) {
+                        GradeSystem.getGradeForMarks(course.marksObtained, newScale).letter
+                    } else {
+                        course.gradeLetter
+                    }
+                    if (course.gradePoint != point || course.gradeLetter != letter) {
+                        repository.updateCourse(course.copy(gradePoint = point, gradeLetter = letter))
                     }
                 }
             }
@@ -229,66 +227,5 @@ class CgpaViewModel(application: Application) : AndroidViewModel(application) {
             repository.clearAllData()
             _selectedSemesterId.value = null
         }
-    }
-
-    private suspend fun seedInitialData() {
-        val sem1Id = repository.insertSemester(SemesterEntity(name = "Semester 1 (Fall 2024)")).toInt()
-        repository.insertCourse(
-            CourseEntity(
-                semesterId = sem1Id,
-                code = "CSE-1101",
-                title = "Computer Programming I",
-                creditHours = 3.0,
-                gradeLetter = "A+",
-                gradePoint = 4.00,
-                marksObtained = 88.0
-            )
-        )
-        repository.insertCourse(
-            CourseEntity(
-                semesterId = sem1Id,
-                code = "MATH-1103",
-                title = "Differential Calculus",
-                creditHours = 3.0,
-                gradeLetter = "A",
-                gradePoint = 3.75,
-                marksObtained = 78.0
-            )
-        )
-        repository.insertCourse(
-            CourseEntity(
-                semesterId = sem1Id,
-                code = "EEE-1105",
-                title = "Electrical Circuits",
-                creditHours = 3.0,
-                gradeLetter = "A−",
-                gradePoint = 3.50,
-                marksObtained = 72.0
-            )
-        )
-
-        val sem2Id = repository.insertSemester(SemesterEntity(name = "Semester 2 (Spring 2025)")).toInt()
-        repository.insertCourse(
-            CourseEntity(
-                semesterId = sem2Id,
-                code = "CSE-1201",
-                title = "Data Structures & Algorithms",
-                creditHours = 3.0,
-                gradeLetter = "A+",
-                gradePoint = 4.00,
-                marksObtained = 85.0
-            )
-        )
-        repository.insertCourse(
-            CourseEntity(
-                semesterId = sem2Id,
-                code = "MATH-1203",
-                title = "Linear Algebra",
-                creditHours = 3.0,
-                gradeLetter = "B+",
-                gradePoint = 3.25,
-                marksObtained = 68.0
-            )
-        )
     }
 }

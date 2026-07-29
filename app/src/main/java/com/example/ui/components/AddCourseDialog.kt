@@ -17,8 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -46,6 +48,7 @@ import com.example.model.GradeItem
 import com.example.model.GradeSystem
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddCourseDialog(
     initialCourse: CourseEntity? = null,
@@ -166,37 +169,43 @@ fun AddCourseDialog(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 if (inputMode == 0) {
-                    // Letter Grade Dropdown
-                    Box(modifier = Modifier.fillMaxWidth()) {
+                    // Letter Grade Dropdown using ExposedDropdownMenuBox
+                    ExposedDropdownMenuBox(
+                        expanded = gradeDropdownExpanded,
+                        onExpandedChange = { gradeDropdownExpanded = !gradeDropdownExpanded },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         OutlinedTextField(
                             value = "$selectedGrade  (Point: ${String.format(Locale.US, "%.2f", finalGradePoint)})",
                             onValueChange = {},
                             readOnly = true,
                             label = { Text("Select Letter Grade") },
-                            trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = gradeDropdownExpanded) },
                             shape = RoundedCornerShape(12.dp),
+                            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { gradeDropdownExpanded = true }
+                                .menuAnchor()
                                 .testTag("grade_dropdown")
                         )
 
-                        DropdownMenu(
+                        ExposedDropdownMenu(
                             expanded = gradeDropdownExpanded,
-                            onDismissRequest = { gradeDropdownExpanded = false },
-                            modifier = Modifier.fillMaxWidth(0.8f)
+                            onDismissRequest = { gradeDropdownExpanded = false }
                         ) {
                             effectiveScale.forEach { gradeItem ->
                                 DropdownMenuItem(
                                     text = {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = "${gradeItem.letter} (${gradeItem.description})",
+                                                text = if (gradeItem.description.isNotBlank()) "${gradeItem.letter} (${gradeItem.description})" else gradeItem.letter,
                                                 fontWeight = FontWeight.Bold
                                             )
+                                            Spacer(modifier = Modifier.width(12.dp))
                                             Text(
                                                 text = String.format(Locale.US, "%.2f", gradeItem.gradePoint),
                                                 color = MaterialTheme.colorScheme.primary,
